@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 
+export const maxDuration = 60;
+
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // ─── Playbooks ────────────────────────────────────────────────────────────────
@@ -48,42 +50,35 @@ const SEGMENT_PLAYBOOKS: Record<string, any> = {
   "Outro": { segmentPains: ["dor específica do segmento informado"], segmentLanguage: ["vocabulário do segmento informado"], nexxAngle: "Add-ons modulares e AMS, complementar ao ecossistema atual." },
 };
 
-// ─── Firecrawl (import dinâmico para evitar erro de build) ────────────────────
+// ─── Firecrawl desativado no plano Hobby (limite 5s) ─────────────────────────
+// Para reativar, faça upgrade para o plano Pro do Vercel e descomente o bloco abaixo.
 
-async function researchCompany(empresa: string, site: string, segmento: string): Promise<string> {
+async function researchCompany(_empresa: string, _site: string, _segmento: string): Promise<string> {
+  return "";
+}
+
+/*
+async function researchCompanyFull(empresa: string, site: string, segmento: string): Promise<string> {
   const parts: string[] = [];
   try {
     const { default: FirecrawlApp } = await import("@mendable/firecrawl-js");
     const fc = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY || "" });
-
     if (site) {
       try {
         const scrape = await (fc as any).scrapeUrl(site, { formats: ["markdown"], onlyMainContent: true });
-        if (scrape?.success && scrape?.markdown) {
-          parts.push(`## Site da empresa\n${String(scrape.markdown).slice(0, 3000)}`);
-        }
-      } catch { /* scrape falhou */ }
+        if (scrape?.success && scrape?.markdown) parts.push(`## Site\n${String(scrape.markdown).slice(0, 3000)}`);
+      } catch {}
     }
-
     try {
-      const search = await (fc as any).search(`"${empresa}" novidades OR expansão OR lançamento OR contratação OR parceria`, { limit: 4, lang: "pt", country: "br" });
+      const search = await (fc as any).search(`"${empresa}" novidades OR expansão OR lançamento`, { limit: 3, lang: "pt", country: "br" });
       if (search?.success && Array.isArray(search?.data) && search.data.length) {
-        const noticias = search.data.map((r: any) => `- ${r.title || ""}: ${r.description || ""}`).join("\n");
-        parts.push(`## Notícias recentes sobre ${empresa}\n${noticias}`);
+        parts.push(`## Notícias\n${search.data.map((r: any) => `- ${r.title}: ${r.description}`).join("\n")}`);
       }
-    } catch { /* busca falhou */ }
-
-    try {
-      const searchSeg = await (fc as any).search(`tendências ${segmento} Brasil 2025`, { limit: 3, lang: "pt", country: "br" });
-      if (searchSeg?.success && Array.isArray(searchSeg?.data) && searchSeg.data.length) {
-        const segNoticias = searchSeg.data.map((r: any) => `- ${r.title || ""}: ${r.description || ""}`).join("\n");
-        parts.push(`## Movimentos recentes no setor: ${segmento}\n${segNoticias}`);
-      }
-    } catch { /* busca setor falhou */ }
-  } catch { /* firecrawl não disponível */ }
-
-  return parts.join("\n\n").slice(0, 6000);
+    } catch {}
+  } catch {}
+  return parts.join("\n\n").slice(0, 5000);
 }
+*/
 
 // ─── Prompt ───────────────────────────────────────────────────────────────────
 
